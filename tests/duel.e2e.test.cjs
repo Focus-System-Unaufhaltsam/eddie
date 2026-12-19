@@ -139,6 +139,9 @@ test('1 vs 1: aborting a duel run is a forfeit and the opponent is told the resu
   await playScript(guest.page,0,300);                         // guest fails at level 2
   await guest.page.waitForFunction(()=>/Du gewinnst/.test(document.getElementById('duelHeadline').textContent),null,{timeout:20000});
   assert.match(await guest.page.locator('#duelText').textContent(),/abgebrochen/);
+  // The abandoned run did not become the host's stored personal best.
+  assert.ok([null,'0'].includes(await host.page.evaluate(()=>localStorage.getItem('eddie_unaufhaltsam_best_boxes_v4'))));
+  assert.equal(await host.page.locator('[data-result="rank"]').isVisible(),false);
   for(const p of [host,guest])await p.context.close();
 });
 

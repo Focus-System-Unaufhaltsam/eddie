@@ -440,7 +440,8 @@ function endRun(finalLevel,{forfeit=false}={}){
   locked=true;
   roundToken++;
   lastRunForfeit=!!forfeit;
-  const result=results.finish(finalLevel,finalLevel);
+  // An abandoned duel run shows its level but never becomes the stored best (it is not rank-eligible).
+  const result=results.finish(forfeit?0:finalLevel,finalLevel);
   best=result.bestScore;
   lastResult=finalLevel;
   if(result.isNewBest)track('personal_best',{boxes:best});
