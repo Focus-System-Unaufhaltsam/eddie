@@ -131,6 +131,9 @@ test('1 vs 1: same level, shorter cumulative decision time wins (memorising/swap
 test('1 vs 1: aborting a duel run is a forfeit and the opponent is told the result',async()=>{
   const {host,guest}=await setupDuel();
   await Promise.all([host.page,guest.page].map(p=>p.locator('#countdown').waitFor({state:'visible',timeout:15000})));
+  // Reset during the shared countdown is ignored: no solo run can replace the duel run.
+  await host.page.locator('#resetBtn').click();
+  assert.equal(await host.page.locator('#startBtn').isVisible(),false);
   await host.page.locator('.box.focus').waitFor({timeout:20000});
   await host.page.locator('#resetBtn').click();                // host aborts at level 2
   await playScript(guest.page,0,300);                         // guest fails at level 2

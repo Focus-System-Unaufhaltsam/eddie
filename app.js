@@ -683,6 +683,7 @@ const lastSeen={};
 let heartbeatTimer=0;
 let staleTimer=0;
 let countdownTimer=0;
+let countdownActive=false;  // duel countdown running: no solo start, no reset
 let authReady=null;       // Promise resolved when anonymous auth is done
 
 function duelUrl(id){
@@ -725,6 +726,7 @@ function leaveDuelView(){
   if(!duel)return;
   if(duel.unsubscribe)duel.unsubscribe();
   clearInterval(heartbeatTimer); clearInterval(staleTimer); clearTimeout(countdownTimer);
+  countdownActive=false;
   duel=null; duelPlayers={}; duelDoc=null;
   opponentStat.classList.add('hide');
   countdownEl.classList.add('hide');
@@ -861,6 +863,7 @@ function runCountdown(){
   const tick=()=>{
     if(!duel)return;
     if(n<=0){
+      countdownActive=false;
       countdownEl.classList.add('hide');
       try{ sessionStorage.setItem(startedKey(),'1'); }catch{}
       startHeartbeat();
@@ -872,6 +875,7 @@ function runCountdown(){
     countdownTimer=setTimeout(tick,1000);
   };
   clearTimeout(countdownTimer);
+  countdownActive=true;
   tick();
 }
 
@@ -1081,9 +1085,11 @@ function initFirebase(){
 }
 
 /* ---------- events ---------- */
-startBtn.addEventListener('click',()=>start(false));
+startBtn.addEventListener('click',()=>{ if(!countdownActive)start(false); });
 
 resetBtn.addEventListener('click',()=>{
+  // During the shared duel countdown the duel is already binding: reset is ignored.
+  if(countdownActive)return;
   track('game_reset',{boxes:level,run_active:runStartedAt>0});
   if(runActive&&runMode==='duel'){
     // Aborting a duel run is a forfeit: the level reached so far counts.
