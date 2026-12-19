@@ -1,10 +1,8 @@
-# EDDIE UNAUFHALTSAM
+# PURPURZUNGE – UNAUFHALTSAM
 
-**Real life. No staging.**
+UNAUFHALTSAM ist der Fokustest der Marke PURPURZUNGE: merken, verfolgen, entscheiden. Ein Fehler beendet den Lauf. Man spielt allein oder im 1-gegen-1 über einen Einladungslink.
 
-EDDIE UNAUFHALTSAM ist das Fokus-Game aus Eddie’s World.
-
-Merken. Mischen. Treffen. Ein Fehler beendet den Lauf.
+**Stand v4.0 (`unaufhaltsam-v4.0-duel`):** Neuerungen, Tests, Veröffentlichungsschritte und bekannte Grenzen stehen in [`RELEASE.md`](RELEASE.md), die Abnahmekriterien in [`backlog.json`](backlog.json). Die Abschnitte unten beschreiben den Stand bis v3.2. Gültig bleiben daraus die Rangliste, Firebase/Analytics und die Ereignisse.
 
 ## Projektstatus
 
@@ -40,8 +38,12 @@ Die Schwierigkeit steigt gezielt bis zur Level-30-Wall.
 
 ```text
 /
-├── index.html             # Hauptspiel
-├── config.js              # Texte, Branding, Ranking- und Spielparameter
+├── index.html             # Seite (Markup, Styles)
+├── app.js                 # Spiel, Duell-Ablauf, Rangliste, Auswertung (v4)
+├── focus-core.js          # Spielregeln, Siegerlogik, Statistik (v4, getestet)
+├── duel.js                # Firestore-Adapter 1 gegen 1 (v4)
+├── i18n.js                # Texte Deutsch/Englisch (v4)
+├── config.js              # White-Label: Marke, Symbol, Farbe, Texte
 ├── amazon-outbound.js     # Amazon-Outbound-Logik
 ├── firestore.rules        # Firestore-Sicherheitsregeln
 ├── firebase.json          # Firebase-Konfiguration

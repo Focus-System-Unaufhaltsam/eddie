@@ -1,16 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>EDDIE | UNAUFHALTSAM</title>
-<meta name="description" content="Eddie’s World. Real life. No staging. UNAUFHALTSAM focus game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNAUFHALTSAM | PURPURZUNGE</title>
+<meta name="description" content="UNAUFHALTSAM by PURPURZUNGE. Focus test: remember, track, decide. Solo or 1 vs 1.">
 <meta name="theme-color" content="#800080">
+<link rel="icon" type="image/png" href="favicon-64.png">
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics-compat.js"></script>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="focus-core.js"></script>
+<script src="duel.js"></script>
 
 <style>
 :root{
@@ -20,6 +26,8 @@
   --line:rgba(255,255,255,.22);
   --muted:rgba(255,255,255,.72);
   --accent:var(--eddie-purple);
+  --box:82px;
+  --gap:10px;
 }
 
 *{
@@ -30,6 +38,8 @@
   -webkit-tap-highlight-color:transparent;
 }
 
+html{ -webkit-text-size-adjust:100%; }
+
 body{
   min-height:100vh;
   background:
@@ -37,386 +47,184 @@ body{
     #000;
   color:#fff;
   padding:16px 12px 36px;
+  overflow-x:hidden;
 }
 
-.wrap{
-  width:min(980px,100%);
-  margin:auto;
-  display:grid;
-  gap:14px;
-}
+.wrap{ width:min(980px,100%); margin:auto; display:grid; gap:14px; }
 
-.top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-}
+.top{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 
+.brand{ display:flex; align-items:center; gap:14px; min-width:0; }
+.brand-mark{ width:clamp(48px,11vw,86px); height:auto; aspect-ratio:1; flex:none; }
 .brand h1{
-  font-size:clamp(34px,8vw,78px);
+  font-size:clamp(30px,8vw,78px);
   line-height:.84;
-  letter-spacing:-.075em;
+  letter-spacing:-.06em;
   text-transform:uppercase;
+  color:var(--accent);
+  overflow-wrap:anywhere;
 }
-
 .brand p{
-  margin-top:8px;
-  color:var(--muted);
-  font-size:12px;
-  font-weight:950;
-  text-transform:uppercase;
-  letter-spacing:.16em;
+  margin-top:8px; color:#fff; font-size:12px; font-weight:950;
+  text-transform:uppercase; letter-spacing:.22em;
 }
 
 .btn{
-  appearance:none;
-  border:2px solid #fff;
-  background:#fff;
-  color:#000;
-  border-radius:16px;
-  padding:14px 18px;
-  min-height:52px;
-  font-weight:950;
-  text-transform:uppercase;
-  cursor:pointer;
+  appearance:none; border:2px solid #fff; background:#fff; color:#000;
+  border-radius:16px; padding:14px 18px; min-height:52px;
+  font-weight:950; text-transform:uppercase; cursor:pointer; font-size:15px;
 }
+.btn.dark{ background:#000; color:#fff; border-color:var(--line); }
+.btn.purple{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn:active{ transform:scale(.98); }
+.btn[disabled]{ opacity:.5; cursor:not-allowed; }
+.btn:focus-visible{ outline:3px solid #fff; outline-offset:3px; }
 
-.btn.dark{
-  background:#000;
-  color:#fff;
-  border-color:var(--line);
-}
+.hud{ display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:10px; }
 
-.btn.purple{
-  background:var(--accent);
-  border-color:var(--accent);
-  color:#fff;
-}
+.stat,.panel{ background:#000; border:1px solid var(--line); border-radius:18px; padding:14px; }
+.stat{ text-align:center; }
 
-.btn:active{
-  transform:scale(.98);
-}
-
-.btn[disabled]{
-  opacity:.5;
-  cursor:not-allowed;
-}
-
-.hud{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.stat,
-.panel{
-  background:#000;
-  border:1px solid var(--line);
-  border-radius:18px;
-  padding:14px;
-}
-
-.stat{
-  text-align:center;
-}
-
-.label{
-  color:var(--muted);
-  font-size:11px;
-  font-weight:900;
-  text-transform:uppercase;
-  letter-spacing:.11em;
-}
-
-.value{
-  font-size:38px;
-  line-height:1;
-  font-weight:950;
-  color:var(--accent);
-  margin-top:4px;
-}
+.label{ color:var(--muted); font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.11em; }
+.value{ font-size:38px; line-height:1; font-weight:950; color:var(--accent); margin-top:4px; }
+#opponentValue{ color:#fff; }
 
 .board{
-  background:#000;
-  border:1px solid var(--line);
-  border-radius:24px;
-  min-height:540px;
-  padding:18px;
-  overflow:hidden;
+  background:#000; border:1px solid var(--line); border-radius:24px;
+  min-height:540px; padding:18px; overflow:hidden; position:relative;
 }
 
-.center{
-  text-align:center;
-}
+.center{ text-align:center; }
 
 .msg{
-  color:var(--muted);
-  font-weight:900;
-  text-transform:uppercase;
-  font-size:13px;
-  letter-spacing:.08em;
-  margin-top:10px;
-  min-height:20px;
+  color:var(--muted); font-weight:900; text-transform:uppercase; font-size:13px;
+  letter-spacing:.08em; margin-top:10px; min-height:20px;
 }
+.msg.wall{ color:#fff; background:var(--accent); display:inline-block; padding:6px 12px; border-radius:10px; }
 
 .grid{
-  display:grid;
-  gap:14px;
-  justify-content:center;
-  align-content:center;
-  min-height:390px;
-  margin-top:20px;
+  display:grid; gap:var(--gap); justify-content:center; align-content:center;
+  min-height:390px; margin-top:20px;
 }
 
 .box{
-  position:relative;
-  width:82px;
-  height:82px;
-  border-radius:16px;
-  border:4px solid #000;
-  background:#fff;
-  cursor:pointer;
-  box-shadow:0 10px 20px rgba(0,0,0,.35);
-  overflow:hidden;
-  transition:
-    transform .4s cubic-bezier(.2,.8,.2,1),
-    outline .16s ease,
-    opacity .16s ease;
+  position:relative; width:var(--box); height:var(--box);
+  border-radius:clamp(8px,calc(var(--box)*.2),16px);
+  border:clamp(2px,calc(var(--box)*.05),4px) solid #000;
+  background:#fff; cursor:pointer;
+  box-shadow:0 10px 20px rgba(0,0,0,.35); overflow:hidden;
+  touch-action:manipulation;
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),outline .16s ease,opacity .16s ease;
 }
-
-.box img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  display:block;
-  padding:5px;
-}
-
+.box img{ width:100%; height:100%; object-fit:contain; display:block; padding:8%; pointer-events:none; }
 .box .fallback{
-  position:absolute;
-  inset:0;
-  display:grid;
-  place-items:center;
-  color:var(--accent);
-  font-size:13px;
-  font-weight:950;
-  text-transform:uppercase;
+  position:absolute; inset:0; display:grid; place-items:center; color:var(--accent);
+  font-size:clamp(8px,calc(var(--box)*.16),13px); font-weight:950; text-transform:uppercase;
 }
-
-.box.focus{
-  outline:8px solid var(--accent);
-  transform:translateY(-8px) scale(1.04);
-}
-
+.box.focus{ outline:clamp(4px,calc(var(--box)*.1),8px) solid var(--accent); transform:translateY(-6px) scale(1.04); }
 .box.focus::after{
-  content:'FOCUS';
-  position:absolute;
-  inset:0;
-  display:grid;
-  place-items:center;
-  background:rgba(128,0,128,.70);
-  color:#fff;
-  font-size:15px;
-  font-weight:950;
-  letter-spacing:.06em;
+  content:''; position:absolute; inset:0; background:rgba(128,0,128,.55);
 }
+.box.good{ outline:clamp(4px,calc(var(--box)*.1),8px) solid #fff; transform:translateY(-6px) scale(1.04); }
+.box.bad{ outline:clamp(4px,calc(var(--box)*.1),8px) solid var(--accent); transform:translateY(-6px) scale(1.04); opacity:.55; }
+.box.swapping{ z-index:5; }
+.box:focus-visible{ outline:clamp(3px,calc(var(--box)*.08),6px) solid var(--accent); outline-offset:2px; }
 
-.box.good{
-  outline:8px solid #fff;
-  transform:translateY(-8px) scale(1.04);
-}
-
-.box.bad{
-  outline:8px solid var(--accent);
-  transform:translateY(-8px) scale(1.04);
-}
-
-.box.swapping{
-  z-index:5;
+.countdown{
+  position:absolute; inset:0; display:grid; place-items:center; z-index:20;
+  background:rgba(0,0,0,.86); font-size:clamp(28px,8vw,64px); font-weight:950;
+  text-transform:uppercase; color:#fff; text-align:center; padding:20px;
 }
 
 .notice{
-  background:#000;
-  border:1px solid var(--line);
-  border-left:5px solid var(--accent);
-  border-radius:18px;
-  padding:14px;
-  color:var(--muted);
-  font-weight:850;
+  background:#000; border:1px solid var(--line); border-left:5px solid var(--accent);
+  border-radius:18px; padding:14px; color:var(--muted); font-weight:850;
 }
 
-.entry{
-  display:none;
-  gap:10px;
-}
+.entry{ display:none; gap:10px; }
+.entry.show{ display:grid; }
 
-.entry.show{
-  display:grid;
+input.field,.entry input{
+  width:100%; min-height:52px; border:2px solid #fff; background:#000; color:#fff;
+  border-radius:16px; padding:0 14px; text-align:center; text-transform:uppercase;
+  font-weight:950; font-size:18px; outline:none;
 }
+input.field:focus,.entry input:focus{ border-color:var(--accent); }
+input.link{ text-transform:none; font-size:14px; font-weight:700; }
 
-.entry input{
-  width:100%;
-  min-height:52px;
-  border:2px solid #fff;
-  background:#000;
-  color:#fff;
-  border-radius:16px;
-  padding:0 14px;
-  text-align:center;
-  text-transform:uppercase;
-  font-weight:950;
-  font-size:18px;
-  outline:none;
-}
-
-.entry input:focus{
-  border-color:var(--accent);
-}
-
-.sales{
-  display:none;
-  gap:10px;
-}
-
-.sales.show{
-  display:grid;
-}
-
-.sales-copy{
-  color:var(--muted);
-  font-size:13px;
-  font-weight:900;
-  text-transform:uppercase;
-  text-align:center;
-}
-
-.sales-actions{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.sales-actions a{
-  text-decoration:none;
-  text-align:center;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
+.sales{ display:none; gap:10px; }
+.sales.show{ display:grid; }
+.sales-copy{ color:var(--muted); font-size:13px; font-weight:900; text-transform:uppercase; text-align:center; }
+.sales-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.sales-actions a{ text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; }
 
 .row{
-  display:flex;
-  justify-content:space-between;
-  gap:12px;
-  border-top:1px solid var(--line);
-  padding:10px 0;
-  color:var(--muted);
-  font-weight:900;
-  text-transform:uppercase;
-  font-size:13px;
+  display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line);
+  padding:10px 0; color:var(--muted); font-weight:900; text-transform:uppercase; font-size:13px;
 }
+.row:first-child{ border-top:0; }
+.row b{ color:#fff; }
 
-.row:first-child{
-  border-top:0;
-}
+/* Duel */
+.duel{ display:grid; gap:10px; }
+.duel-copy{ color:var(--muted); font-weight:800; font-size:14px; line-height:1.45; }
+.duel-form{ display:grid; grid-template-columns:1fr auto; gap:10px; }
+.duel-link{ display:grid; grid-template-columns:1fr auto; gap:10px; }
+.duel-headline{ font-size:clamp(20px,5vw,30px); font-weight:950; text-transform:uppercase; color:#fff; }
+.duel-headline.win{ color:var(--accent); background:#fff; padding:6px 10px; border-radius:12px; display:inline-block; }
+.duel-table{ width:100%; border-collapse:collapse; font-weight:900; text-transform:uppercase; font-size:13px; }
+.duel-table th,.duel-table td{ border-top:1px solid var(--line); padding:8px 4px; text-align:right; }
+.duel-table th:first-child,.duel-table td:first-child{ text-align:left; }
+.duel-table td.me{ color:var(--accent); }
 
-.row b{
-  color:#fff;
-}
+/* Performance report */
+.report{ text-align:left; margin-top:18px; display:grid; gap:12px; }
+.report h3{ font-size:16px; text-transform:uppercase; letter-spacing:.08em; }
+.report-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+.report-cell{ border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; overflow-wrap:anywhere; }
+.report-cell b{ display:block; font-size:20px; color:#fff; margin-top:4px; font-variant-numeric:tabular-nums; }
+.report-curve{ display:flex; align-items:flex-end; gap:2px; height:90px; border-bottom:1px solid var(--line); padding-top:6px; }
+.report-curve span{ flex:1 1 0; min-width:2px; background:var(--accent); border-radius:2px 2px 0 0; }
+.report-curve span.miss{ background:#fff; }
+.report-note{ color:var(--muted); font-size:12px; line-height:1.5; }
+.report-wall{ color:#fff; background:var(--accent); padding:8px 10px; border-radius:10px; font-weight:950; text-transform:uppercase; }
+.report ul{ list-style:none; display:grid; gap:4px; color:var(--muted); font-weight:800; font-size:14px; }
 
 .foot{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  color:var(--muted);
-  font-size:12px;
-  font-weight:900;
-  text-transform:uppercase;
+  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+  color:var(--muted); font-size:12px; font-weight:900; text-transform:uppercase;
 }
+.foot a,.foot button{
+  border:0; background:none; color:inherit; font:inherit; text-transform:uppercase;
+  cursor:pointer; text-decoration:underline;
+}
+.foot nav{ display:flex; gap:14px; flex-wrap:wrap; }
 
-.foot button{
-  border:0;
-  background:none;
-  color:inherit;
-  font:inherit;
-  text-transform:uppercase;
-  cursor:pointer;
-  text-decoration:underline;
-}
-
-.hide{
-  display:none!important;
-}
+.hide{ display:none!important; }
+/* While a run is active the board gets the whole screen: no panels above it. */
+body.running .notice,body.running #duelPanel{ display:none; }
 
 .consent{
-  position:fixed;
-  inset:auto 12px 12px 12px;
-  z-index:9999;
-  width:min(720px,calc(100% - 24px));
-  margin:auto;
-  background:#080808;
-  color:#fff;
-  border:1px solid rgba(255,255,255,.35);
-  border-left:6px solid var(--accent);
-  border-radius:18px;
-  padding:16px;
-  box-shadow:0 20px 60px rgba(0,0,0,.7);
+  position:fixed; inset:auto 12px 12px 12px; z-index:9999; width:min(720px,calc(100% - 24px));
+  margin:auto; background:#080808; color:#fff; border:1px solid rgba(255,255,255,.35);
+  border-left:6px solid var(--accent); border-radius:18px; padding:16px; box-shadow:0 20px 60px rgba(0,0,0,.7);
 }
-
-.consent h2{
-  font-size:17px;
-  text-transform:uppercase;
-  margin-bottom:8px;
-}
-
-.consent p{
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.5;
-}
-
-.consent-actions{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-  margin-top:14px;
-}
+.consent h2{ font-size:17px; text-transform:uppercase; margin-bottom:8px; }
+.consent p{ color:var(--muted); font-size:13px; line-height:1.5; }
+.consent-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
 
 @media(max-width:720px){
-  body{
-    padding:10px;
-  }
+  body{ padding:10px; }
+  .top{ align-items:stretch; }
+  .grid{ min-height:330px; }
+  .board{ min-height:480px; padding:12px; }
+  .btn{ width:100%; }
+  .sales-actions,.consent-actions,.duel-form,.duel-link{ grid-template-columns:1fr; }
+  .value{ font-size:30px; }
+}
 
-  .top{
-    align-items:stretch;
-  }
-
-  .box{
-    width:62px;
-    height:62px;
-  }
-
-  .grid{
-    gap:10px;
-    min-height:330px;
-  }
-
-  .board{
-    min-height:480px;
-  }
-
-  .btn{
-    width:100%;
-  }
-
-  .sales-actions,
-  .consent-actions{
-    grid-template-columns:1fr;
-  }
+@media (prefers-reduced-motion: reduce){
+  .btn:active{ transform:none; }
 }
 </style>
 <link rel="stylesheet" href="result-flow.css">
@@ -427,1538 +235,117 @@ body{
 
 <header class="top">
   <div class="brand">
-    <h1>
-      EDDIE<br>
-      <span style="color:var(--accent)">UNAUFHALTSAM</span>
-    </h1>
-    <p>Eddie’s World · Real life. No staging.</p>
+    <img id="brandMark" class="brand-mark" src="purpurzunge.png" alt="" width="86" height="86">
+    <div>
+      <h1 id="brandTitle">UNAUFHALTSAM</h1>
+      <p id="brandSub">PURPURZUNGE</p>
+    </div>
   </div>
 
-  <button id="resetBtn" class="btn dark" type="button">
-    Reset
-  </button>
+  <button id="resetBtn" class="btn dark" type="button" data-i18n="reset">Abbrechen</button>
 </header>
 
-<section class="notice">
-  Focus game from Eddie’s World. Remember. Swap. Choose. One mistake ends the run.
+<section class="notice" data-i18n="intro"></section>
+
+<section id="duelPanel" class="panel duel" aria-labelledby="duelTitle">
+  <div id="duelTitle" class="label" data-i18n="duelTitle"></div>
+  <div id="duelHeadline" class="duel-headline hide"></div>
+  <p id="duelText" class="duel-copy"></p>
+  <div id="duelForm" class="duel-form">
+    <input id="duelName" class="field" maxlength="15" autocomplete="nickname" data-i18n-placeholder="duelNamePlaceholder">
+    <button id="duelActionBtn" class="btn purple" type="button"></button>
+  </div>
+  <div id="duelLinkBox" class="duel-link hide">
+    <input id="duelLink" class="field link" readonly aria-label="Link">
+    <button id="duelShareBtn" class="btn" type="button" data-i18n="duelShare"></button>
+  </div>
+  <div id="duelStatus" class="msg" role="status" aria-live="polite"></div>
+  <div id="duelScore" class="hide"></div>
+  <button id="duelLeaveBtn" class="btn dark hide" type="button" data-i18n="duelLeave"></button>
 </section>
 
 <section class="hud">
   <div class="stat">
-    <div class="label">Boxes</div>
+    <div class="label" data-i18n="hudLevel">Level</div>
     <div id="boxesValue" class="value">2</div>
   </div>
 
   <div class="stat">
-    <div class="label">Best</div>
+    <div class="label" data-i18n="hudBest">Rekord</div>
     <div id="bestValue" class="value">0</div>
+  </div>
+
+  <div id="opponentStat" class="stat hide">
+    <div id="opponentLabel" class="label" data-i18n="hudOpponent">Gegner</div>
+    <div id="opponentValue" class="value">2</div>
   </div>
 </section>
 
 <section class="board">
   <div class="center">
-    <button id="startBtn" class="btn purple" type="button">
-      Start
-    </button>
-
-    <div id="msg" class="msg">
-      Remember the marked Eddie box.
-    </div>
+    <button id="startBtn" class="btn purple" type="button" data-i18n="start">Start</button>
+    <div id="msg" class="msg"></div>
   </div>
 
-  <section id="resultPanel" class="hide" aria-label="Dein Ergebnis"><div id="resultContent"></div></section>
+  <section id="resultPanel" class="hide" data-i18n-aria="rfTitle">
+    <div id="resultContent"></div>
+    <div id="reportPanel" class="report" aria-live="polite"></div>
+  </section>
 
-  <div
-    id="grid"
-    class="grid"
-    aria-label="UNAUFHALTSAM Game Grid"
-  ></div>
+  <div id="grid" class="grid" aria-label="UNAUFHALTSAM"></div>
+  <div id="countdown" class="countdown hide" role="status" aria-live="assertive"></div>
 </section>
 
 <section id="entryPanel" class="panel entry">
-  <div class="label">Save your run</div>
-
-  <input
-    id="nameInput"
-    maxlength="15"
-    placeholder="YOUR NAME"
-    autocomplete="off"
-  >
-
-  <button id="saveScoreBtn" class="btn purple" type="button">
-    Save rank
-  </button>
-
+  <div class="label" data-i18n="saveRun"></div>
+  <input id="nameInput" maxlength="15" autocomplete="off" data-i18n-placeholder="namePlaceholder">
+  <button id="saveScoreBtn" class="btn purple" type="button" data-i18n="saveRank"></button>
   <div id="saveMsg" class="msg"></div>
 </section>
 
-<section
-  id="salesPanel"
-  class="panel sales"
-  aria-label="Eddie's World Produkte"
->
-  <div class="label">Keep going</div>
-
-  <div class="sales-copy">
-    Der Lauf endet. UNAUFHALTSAM geht weiter.
-  </div>
-
+<section id="salesPanel" class="panel sales" data-i18n-aria="keepGoing">
+  <div class="label" data-i18n="keepGoing"></div>
+  <div class="sales-copy" data-i18n="salesCopy"></div>
   <div class="sales-actions">
-    <a
-      id="bookBtn"
-      class="btn purple"
-      href="https://www.amazon.de/dp/B0H7KX8XF4"
-      data-amazon-product-cta
-      data-source="game"
-      data-status-target="amazonClickStatus"
-    >
-      LIFE OS Junior 04–06 ansehen
+    <a id="bookBtn" class="btn purple" href="https://www.amazon.de/dp/B0H7KX8XF4"
+       data-amazon-product-cta data-source="game" data-status-target="amazonClickStatus">
+      <span data-i18n="bookCta">LIFE OS Junior 04–06 ansehen</span>
     </a>
-
-    <a
-      id="merchBtn"
-      class="btn dark"
-      href="https://eddies-world.printify.me/product/35511737"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      UNAUFHALTSAM tragen
+    <a id="merchBtn" class="btn dark" href="https://eddies-world.printify.me/product/35511737"
+       target="_blank" rel="noopener noreferrer">
+      <span data-i18n="merchCta">UNAUFHALTSAM tragen</span>
     </a>
   </div>
   <div id="amazonClickStatus" role="status" aria-live="polite"></div>
 </section>
 
 <section class="panel">
-  <div class="label" style="margin-bottom:8px">
-    Wall Ranking
-  </div>
-
-  <div id="leaderboardList">
-    <div class="row">
-      <span>No names yet.</span>
-      <b>Ready</b>
-    </div>
-  </div>
+  <div class="label" style="margin-bottom:8px" data-i18n="ranking"></div>
+  <div id="leaderboardList"></div>
 </section>
 
 <footer class="foot">
-  <span>Eddie’s World</span>
-  <span>Real life. No staging.</span>
-
-  <button id="privacySettingsBtn" type="button">
-    Analytics-Einstellung
-  </button>
+  <span id="footBrand">PURPURZUNGE · UNAUFHALTSAM</span>
+  <nav>
+    <a href="impressum.html" data-i18n="imprint"></a>
+    <a href="datenschutz.html" data-i18n="privacy"></a>
+    <button id="privacySettingsBtn" type="button" data-i18n="analyticsSettings"></button>
+  </nav>
 </footer>
 
 </main>
 
-<section
-  id="consentPanel"
-  class="consent hide"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="consentTitle"
->
-  <h2 id="consentTitle">Analytics-Einstellung</h2>
-
-  <p>
-    Notwendige Funktionen wie Spiel und Rangliste laufen ohne Analytics.
-    Mit deiner Zustimmung werden anonyme Nutzungs-, Quellen- und Klickdaten
-    ausgewertet. Namen und eingegebene Social-Handles werden nicht an
-    Analytics gesendet.
-  </p>
-
+<section id="consentPanel" class="consent hide" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <h2 id="consentTitle" data-i18n="consentTitle">Analytics-Einstellung</h2>
+  <p data-i18n="consentText">Notwendige Funktionen wie Spiel und Rangliste laufen ohne Analytics.</p>
   <div class="consent-actions">
-    <button id="denyAnalyticsBtn" class="btn dark" type="button">
-      Nur notwendige
-    </button>
-
-    <button id="allowAnalyticsBtn" class="btn purple" type="button">
-      Analytics erlauben
-    </button>
+    <button id="denyAnalyticsBtn" class="btn dark" type="button" data-i18n="consentDeny">Nur notwendige</button>
+    <button id="allowAnalyticsBtn" class="btn purple" type="button" data-i18n="consentAllow">Analytics erlauben</button>
   </div>
 </section>
 
 <script src="result-flow.js"></script>
-<script>
-window.addEventListener('DOMContentLoaded',()=>{
-
-const APP_VERSION='eddie-unaufhaltsam-v3.2-direct-results';
-
-const BEST_KEY='eddie_unaufhaltsam_best_boxes_v4';
-const LOCAL_LB_KEY='eddie_unaufhaltsam_wall_v1';
-const CONSENT_KEY='eddie_analytics_consent_v2';
-const FIRST_TOUCH_KEY='eddie_first_touch_v1';
-
-const LOGO_FILES=[
-  'eddie_head.png',
-  'unaufhaltsam_brand.png',
-  'logo.png'
-];
-
-const firebaseConfig={
-  apiKey:'AIzaSyC0olKESyTP0rXUlnjGstLlGN50I1m_O2A',
-  authDomain:'mg-challenge.firebaseapp.com',
-  projectId:'mg-challenge',
-  storageBucket:'mg-challenge.firebasestorage.app',
-  messagingSenderId:'472289048663',
-  appId:'1:472289048663:web:4d2cdb6f868ac9c32c4b12',
-  measurementId:'G-4KYDE7P5W8'
-};
-
-const grid=document.getElementById('grid');
-const msg=document.getElementById('msg');
-const startBtn=document.getElementById('startBtn');
-const resetBtn=document.getElementById('resetBtn');
-
-const boxesValue=document.getElementById('boxesValue');
-const bestValue=document.getElementById('bestValue');
-
-const entryPanel=document.getElementById('entryPanel');
-const nameInput=document.getElementById('nameInput');
-const saveScoreBtn=document.getElementById('saveScoreBtn');
-const saveMsg=document.getElementById('saveMsg');
-
-const salesPanel=document.getElementById('salesPanel');
-const leaderboardList=document.getElementById('leaderboardList');
-
-const bookBtn=document.getElementById('bookBtn');
-const merchBtn=document.getElementById('merchBtn');
-
-const consentPanel=document.getElementById('consentPanel');
-const allowAnalyticsBtn=document.getElementById('allowAnalyticsBtn');
-const denyAnalyticsBtn=document.getElementById('denyAnalyticsBtn');
-const privacySettingsBtn=document.getElementById('privacySettingsBtn');
-
-let db=null;
-let auth=null;
-let dbRef=null;
-
-let analytics=null;
-let analyticsAllowed=false;
-
-let firebaseReady=false;
-let cachedLB=[];
-
-let logoSrc='';
-let score=0;
-let best=UnaufhaltsamResults.bestScore(BEST_KEY);
-
-let correctId=null;
-let locked=true;
-let roundToken=0;
-let order=[];
-
-let lastResult=0;
-let runStartedAt=0;
-let runActive=false;
-let savingRank=false;
-
-let pageStartedAt=Date.now();
-let lastVisibleAt=Date.now();
-let visibleSeconds=0;
-
-const scrollMarks=new Set();
-const resultPanel=document.getElementById('resultPanel');
-const results=UnaufhaltsamResults.create({
-  host:document.getElementById('resultContent'),
-  bestKey:BEST_KEY,
-  variant:'eddie-live',
-  levelForScore:value=>value,
-  canRank:result=>result.level>=4,
-  onRetry:()=>start(true),
-  onRank:()=>{
-    entryPanel.classList.add('show');
-    nameInput.focus({preventScroll:true});
-  }
-});
-// Reuse the existing consent-gated Firebase Analytics instance and source parameters.
-window.unaufhaltsamAnalytics={
-  logEvent:(name,params)=>{
-    if(['game_over','retry_clicked','share_clicked'].includes(name)) track(name,params);
-  }
-};
-
-
-function clean(value,max=100){
-  return String(value??'').trim().slice(0,max);
-}
-
-function getHost(value){
-  try{
-    return new URL(value).hostname.replace(/^www\./,'');
-  }catch{
-    return '';
-  }
-}
-
-function getPath(value){
-  try{
-    return new URL(value).pathname;
-  }catch{
-    return '';
-  }
-}
-
-function randomId(){
-  try{
-    return crypto.randomUUID()
-      .replace(/-/g,'')
-      .slice(0,32);
-  }catch{
-    return (
-      String(Date.now())+
-      String(Math.random()).replace(/\D/g,'')
-    ).slice(0,32);
-  }
-}
-
-const browserSessionId=
-  sessionStorage.getItem('eddie_session_id')||
-  randomId();
-
-sessionStorage.setItem(
-  'eddie_session_id',
-  browserSessionId
-);
-
-function detectTouch(){
-  const query=new URLSearchParams(location.search);
-  const referrerHost=getHost(document.referrer);
-
-  let source=clean(query.get('utm_source'),50);
-  let medium=clean(query.get('utm_medium'),50);
-
-  if(!source){
-    if(referrerHost.includes('tiktok')){
-      source='tiktok';
-      medium='social';
-    }else if(referrerHost.includes('instagram')){
-      source='instagram';
-      medium='social';
-    }else if(referrerHost.includes('facebook')){
-      source='facebook';
-      medium='social';
-    }else if(
-      referrerHost.includes('youtube')||
-      referrerHost.includes('youtu.be')
-    ){
-      source='youtube';
-      medium='video';
-    }else if(referrerHost.includes('reddit')){
-      source='reddit';
-      medium='social';
-    }else if(referrerHost.includes('google')){
-      source='google';
-      medium='organic';
-    }else if(referrerHost){
-      source=referrerHost;
-      medium='referral';
-    }else{
-      source='direct';
-      medium='none';
-    }
-  }
-
-  return{
-    source:source||'direct',
-    medium:medium||'none',
-    campaign:clean(query.get('utm_campaign'),100)||'none',
-    content:clean(query.get('utm_content'),100)||'none',
-    term:clean(query.get('utm_term'),100)||'none',
-    referrer_host:referrerHost||'direct'
-  };
-}
-
-const currentTouch=detectTouch();
-
-let firstTouch=null;
-
-try{
-  firstTouch=JSON.parse(
-    localStorage.getItem(FIRST_TOUCH_KEY)||'null'
-  );
-}catch{
-  firstTouch=null;
-}
-
-if(!firstTouch){
-  firstTouch={
-    ...currentTouch,
-    created_at:Date.now()
-  };
-
-  localStorage.setItem(
-    FIRST_TOUCH_KEY,
-    JSON.stringify(firstTouch)
-  );
-}
-
-function deviceType(){
-  const width=Math.min(
-    screen.width,
-    window.innerWidth
-  );
-
-  if(width<768)return 'mobile';
-  if(width<1100)return 'tablet';
-
-  return 'desktop';
-}
-
-function baseParams(){
-  return{
-    app_version:APP_VERSION,
-    browser_session_id:browserSessionId,
-
-    current_source:currentTouch.source,
-    current_medium:currentTouch.medium,
-    current_campaign:currentTouch.campaign,
-    current_content:currentTouch.content,
-    current_term:currentTouch.term,
-    current_referrer_host:currentTouch.referrer_host,
-
-    first_source:firstTouch.source||'direct',
-    first_medium:firstTouch.medium||'none',
-    first_campaign:firstTouch.campaign||'none',
-
-    page_path:location.pathname,
-    page_title:document.title,
-
-    device_type:deviceType(),
-
-    viewport_width:window.innerWidth,
-    viewport_height:window.innerHeight,
-
-    screen_width:screen.width,
-    screen_height:screen.height,
-
-    language:navigator.language||'unknown'
-  };
-}
-
-function track(eventName,params={}){
-  if(!analyticsAllowed||!analytics){
-    return;
-  }
-
-  try{
-    analytics.logEvent(eventName,{
-      ...baseParams(),
-      ...params,
-      ...(new URLSearchParams(location.search).get('analytics_debug')==='1' ? {debug_mode:true} : {})
-    });
-  }catch(error){
-    console.warn(
-      'ANALYTICS EVENT FAILED:',
-      eventName,
-      error
-    );
-  }
-}
-
-function openConsent(){
-  consentPanel.classList.remove('hide');
-}
-
-function saveConsent(value){
-  localStorage.setItem(
-    CONSENT_KEY,
-    value
-  );
-
-  location.reload();
-}
-
-allowAnalyticsBtn.addEventListener('click',()=>{
-  saveConsent('granted');
-});
-
-denyAnalyticsBtn.addEventListener('click',()=>{
-  saveConsent('denied');
-});
-
-privacySettingsBtn.addEventListener('click',()=>{
-  openConsent();
-});
-
-function initializeAnalyticsFromConsent(){
-  const consent=
-    localStorage.getItem(CONSENT_KEY);
-
-  analyticsAllowed=
-    consent==='granted';
-
-  if(analyticsAllowed){
-    try{
-      analytics=firebase.analytics();
-
-      analytics.setAnalyticsCollectionEnabled(true);
-
-      track('game_page_loaded',{
-        screen_name:'unaufhaltsam_game'
-      });
-    }catch(error){
-      console.warn(
-        'ANALYTICS INIT FAILED:',
-        error
-      );
-
-      analytics=null;
-      analyticsAllowed=false;
-    }
-  }else{
-    analytics=null;
-    analyticsAllowed=false;
-
-    if(!consent){
-      openConsent();
-    }
-  }
-}
-
-function wait(ms){
-  return new Promise(resolve=>{
-    setTimeout(resolve,ms);
-  });
-}
-
-function frame(){
-  return new Promise(resolve=>{
-    requestAnimationFrame(resolve);
-  });
-}
-
-function boxes(){
-  return score+2;
-}
-
-function hud(){
-  boxesValue.textContent=boxes();
-  bestValue.textContent=best||0;
-}
-
-function setMessage(text){
-  msg.textContent=text;
-}
-
-function colsFor(value){
-  return Math.ceil(
-    Math.sqrt(value)
-  );
-}
-
-function loadLogo(files,index=0){
-  if(index>=files.length){
-    logoSrc='';
-    renderBoxes(false);
-    return;
-  }
-
-  const image=new Image();
-
-  image.onload=()=>{
-    logoSrc=files[index];
-    renderBoxes(false);
-  };
-
-  image.onerror=()=>{
-    loadLogo(files,index+1);
-  };
-
-  image.src=
-    files[index]+'?v=4';
-}
-
-function boxNode(id){
-  const button=
-    document.createElement('button');
-
-  button.type='button';
-  button.className='box';
-  button.dataset.id=String(id);
-
-  button.setAttribute(
-    'aria-label',
-    'Eddie Box '+(id+1)
-  );
-
-  if(logoSrc){
-    const image=
-      document.createElement('img');
-
-    image.src=logoSrc;
-    image.alt='Eddie';
-
-    image.onerror=()=>{
-      image.remove();
-
-      if(
-        !button.querySelector('.fallback')
-      ){
-        const fallback=
-          document.createElement('div');
-
-        fallback.className='fallback';
-        fallback.textContent='EDDIE';
-
-        button.appendChild(fallback);
-      }
-    };
-
-    button.appendChild(image);
-  }else{
-    const fallback=
-      document.createElement('div');
-
-    fallback.className='fallback';
-    fallback.textContent='EDDIE';
-
-    button.appendChild(fallback);
-  }
-
-  button.addEventListener(
-    'click',
-    ()=>pick(id,button)
-  );
-
-  return button;
-}
-
-function renderBoxes(showFocus){
-  if(!order.length){
-    return;
-  }
-
-  grid.style.gridTemplateColumns=
-    'repeat('+
-    colsFor(order.length)+
-    ', minmax(0,82px))';
-
-  grid.innerHTML='';
-
-  order.forEach(id=>{
-    const button=boxNode(id);
-
-    if(
-      showFocus&&
-      id===correctId
-    ){
-      button.classList.add('focus');
-    }
-
-    grid.appendChild(button);
-  });
-}
-
-function positions(){
-  const map=new Map();
-
-  Array.from(grid.children)
-    .forEach(node=>{
-      map.set(
-        Number(node.dataset.id),
-        node.getBoundingClientRect()
-      );
-    });
-
-  return map;
-}
-
-async function visibleSwap(a,b,duration){
-  const first=positions();
-  const temporary=order[a];
-
-  order[a]=order[b];
-  order[b]=temporary;
-
-  renderBoxes(false);
-
-  const nodes=
-    Array.from(grid.children);
-
-  nodes.forEach(node=>{
-    const id=
-      Number(node.dataset.id);
-
-    const before=
-      first.get(id);
-
-    if(!before){
-      return;
-    }
-
-    const after=
-      node.getBoundingClientRect();
-
-    const dx=
-      before.left-after.left;
-
-    const dy=
-      before.top-after.top;
-
-    node.style.transition='none';
-
-    node.style.transform=
-      'translate('+
-      dx+
-      'px,'+
-      dy+
-      'px)';
-
-    if(
-      id===order[a]||
-      id===order[b]
-    ){
-      node.classList.add('swapping');
-    }
-  });
-
-  grid.offsetHeight;
-
-  await frame();
-
-  nodes.forEach(node=>{
-    node.style.transition=
-      'transform '+
-      duration+
-      'ms cubic-bezier(.2,.8,.2,1), '+
-      'outline .16s ease, '+
-      'opacity .16s ease';
-
-    node.style.transform=
-      'translate(0,0)';
-  });
-
-  await wait(duration);
-
-  nodes.forEach(node=>{
-    node.style.transition='';
-    node.style.transform='';
-
-    node.classList.remove(
-      'swapping'
-    );
-  });
-}
-
-function start(isReplay=false){
-  if(runActive)return;
-  isReplay=isReplay===true;
-  runActive=true;
-  resultPanel.classList.add('hide');
-  grid.classList.remove('hide');
-  results.start();
-
-  score=0;
-  lastResult=0;
-  runStartedAt=Date.now();
-
-  track('game_start',{
-    starting_boxes:2,
-    replay:isReplay
-  });
-
-  entryPanel.classList.remove('show');
-  salesPanel.classList.remove('show');
-
-  saveMsg.textContent='';
-
-  startBtn.classList.add('hide');
-
-  buildRound();
-}
-
-function buildRound(){
-  if(!runActive)return;
-  const token=++roundToken;
-
-  locked=true;
-
-  const count=boxes();
-
-  order=Array.from(
-    {length:count},
-    (_,index)=>index
-  );
-
-  correctId=
-    Math.floor(
-      Math.random()*count
-    );
-
-  hud();
-  renderBoxes(true);
-
-  setMessage(
-    'Remember the marked Eddie box.'
-  );
-
-  const memoryTime=
-    Math.max(
-      650,
-      1200-score*18
-    );
-
-  setTimeout(()=>{
-    if(token!==roundToken){
-      return;
-    }
-
-    renderBoxes(false);
-    shuffle(token);
-  },memoryTime);
-}
-
-async function shuffle(token){
-  setMessage('SWAPPING...');
-
-  const times=
-    Math.min(
-      56,
-      8+score*3
-    );
-
-  const duration=
-    Math.max(
-      150,
-      450-score*10
-    );
-
-  for(
-    let index=0;
-    index<times;
-    index++
-  ){
-    if(token!==roundToken){
-      return;
-    }
-
-    const a=
-      Math.floor(
-        Math.random()*order.length
-      );
-
-    let b=
-      Math.floor(
-        Math.random()*order.length
-      );
-
-    while(b===a){
-      b=
-        Math.floor(
-          Math.random()*order.length
-        );
-    }
-
-    await visibleSwap(
-      a,
-      b,
-      duration
-    );
-
-    await wait(
-      Math.max(
-        30,
-        100-score*3
-      )
-    );
-  }
-
-  if(token!==roundToken){
-    return;
-  }
-
-  locked=false;
-
-  setMessage(
-    'Pick the Eddie box that was in focus.'
-  );
-}
-
-function endRun(finalBoxes){
-  if(!runActive)return;
-  runActive=false;
-  locked=true;
-  roundToken++;
-  const result=results.finish(finalBoxes,finalBoxes);
-  best=result.bestScore;
-  lastResult=finalBoxes;
-  if(result.isNewBest)track('personal_best',{boxes:best});
-  // Keep the old event for historical continuity. New dashboards use game_over.
-  track('game_end',{
-    boxes:finalBoxes,
-    rounds:Math.max(0,finalBoxes-2),
-    run_duration_seconds:Math.max(1,Math.round(result.durationMs/1000)),
-    personal_best:best
-  });
-  runStartedAt=0;
-  hud();
-  entryPanel.classList.remove('show');
-  salesPanel.classList.add('show');
-  grid.classList.add('hide');
-  startBtn.classList.add('hide');
-  resultPanel.classList.remove('hide');
-  results.focus();
-}
-
-function pick(id,element){
-  if(locked){
-    return;
-  }
-
-  locked=true;
-
-  Array.from(grid.children)
-    .forEach(node=>{
-      if(
-        Number(node.dataset.id)===
-        correctId
-      ){
-        node.classList.add('good');
-      }
-    });
-
-  if(id===correctId){
-    element.classList.add('good');
-
-    score++;
-
-    track('round_completed',{
-      boxes:boxes(),
-      round_number:score
-    });
-
-    setMessage('Hit. Continue.');
-
-    const token=roundToken;
-    setTimeout(()=>{
-      if(runActive&&token===roundToken)buildRound();
-    },760);
-
-    return;
-  }
-
-  element.classList.add('bad');
-
-  const finalBoxes=boxes();
-
-
-  hud();
-
-  setMessage(
-    'Run ended. Result: '+
-    finalBoxes+
-    ' boxes.'
-  );
-
-  endRun(finalBoxes);
-}
-
-function safeName(value){
-  return value
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9_]/g,'')
-    .slice(0,15);
-}
-
-function safeHandle(value){
-  return value
-    .trim()
-    .replace(/^@/,'')
-    .replace(
-      /[^A-Za-z0-9._]/g,
-      ''
-    )
-    .slice(0,30);
-}
-
-function makeDocId(){
-  if(
-    !auth||
-    !auth.currentUser
-  ){
-    return '';
-  }
-
-  return (
-    'PLAYER_'+
-    auth.currentUser.uid
-  );
-}
-
-function localLeaderboard(){
-  try{
-    return JSON.parse(
-      localStorage.getItem(
-        LOCAL_LB_KEY
-      )||'[]'
-    );
-  }catch{
-    return [];
-  }
-}
-
-function writeLocal(entry){
-  const list=
-    localLeaderboard()
-      .filter(item=>{
-        return item.name!==entry.name;
-      });
-
-  list.push(entry);
-
-  list.sort((a,b)=>{
-    return (
-      b.boxes-a.boxes||
-      a.time-b.time
-    );
-  });
-
-  localStorage.setItem(
-    LOCAL_LB_KEY,
-    JSON.stringify(
-      list.slice(0,10)
-    )
-  );
-
-  renderLeaderboard(list);
-}
-
-function renderLeaderboard(
-  list=cachedLB
-){
-  const rows=
-    (list||[]).slice(0,10);
-
-  if(!rows.length){
-    leaderboardList.innerHTML=
-      '<div class="row">'+
-      '<span>No names yet.</span>'+
-      '<b>Ready</b>'+
-      '</div>';
-
-    return;
-  }
-
-  leaderboardList.innerHTML=
-    rows.map((entry,index)=>{
-      const value=
-        entry.score||
-        entry.boxes||
-        0;
-
-      const player=
-        String(
-          entry.name||
-          'PLAYER'
-        ).replace(
-          /[<>&"']/g,
-          ''
-        );
-
-      return (
-        '<div class="row">'+
-        '<span>#'+
-        (index+1)+
-        ' <b>'+
-        player+
-        '</b></span>'+
-        '<b>'+
-        value+
-        ' SCHACHTELN</b>'+
-        '</div>'
-      );
-    }).join('');
-}
-
-async function saveScore(){
-  const handle=
-    safeHandle(nameInput.value);
-
-  const name=
-    safeName(handle);
-
-  const result=results.getResult();
-  if(!lastResult||!result||!result.isNewBest||savingRank){
-    return;
-  }
-
-  if(
-    !handle||
-    handle.length<2||
-    !name||
-    name.length<2
-  ){
-    saveMsg.textContent=
-      'SOCIAL @ NEEDS 2+ CHARS.';
-
-    return;
-  }
-
-  if(lastResult<4){
-    saveMsg.textContent=
-      'NOT RANK-READY. DELIVER FIRST.';
-
-    return;
-  }
-
-  savingRank=true;
-  saveScoreBtn.disabled=true;
-  saveMsg.textContent='SAVING...';
-
-  const scoreValue=
-    Math.max(
-      4,
-      Math.min(
-        30,
-        lastResult
-      )
-    );
-
-  const roundsValue=
-    Math.max(
-      1,
-      Math.min(
-        29,
-        lastResult-2
-      )
-    );
-
-  const localEntry={
-    name,
-    boxes:scoreValue,
-    time:Date.now()
-  };
-
-  try{
-    if(
-      firebaseReady&&
-      dbRef&&
-      auth&&
-      auth.currentUser
-    ){
-      const docId=makeDocId();
-
-      const data={
-        name,
-        platform:'OTHER',
-        socialHandle:handle,
-        socialDisplay:'@'+handle,
-        docId,
-        socialKey:docId,
-        score:scoreValue,
-        time:66.669,
-        rounds:roundsValue,
-        sessionId:randomId(),
-        clientVersion:APP_VERSION,
-        userAgent:
-          navigator.userAgent.slice(
-            0,
-            160
-          ),
-        timestamp:
-          firebase.firestore
-            .FieldValue
-            .serverTimestamp()
-      };
-
-      const playerRef=dbRef.doc(docId);
-      const previous=await playerRef.get();
-      if(previous.exists&&scoreValue<=previous.data().score){
-        if(results.getResult()===result)saveMsg.textContent='Dein globaler Rekord ist bereits mindestens so hoch.';
-        return;
-      }
-      await playerRef.set(data,{merge:false});
-
-      track('score_saved',{
-        boxes:scoreValue,
-        rounds:roundsValue,
-        storage_type:'firebase'
-      });
-
-      saveMsg.textContent=
-        'RANK SAVED.';
-    }else{
-      writeLocal(localEntry);
-
-      track('score_saved',{
-        boxes:scoreValue,
-        rounds:roundsValue,
-        storage_type:'local'
-      });
-
-      saveMsg.textContent=
-        'RANK SAVED LOCALLY.';
-    }
-
-    if(results.getResult()===result)entryPanel.classList.remove('show');
-  }catch(error){
-    console.warn(
-      'FIREBASE SAVE FAILED:',
-      error
-    );
-
-    writeLocal(localEntry);
-
-    track('score_save_failed',{
-      boxes:scoreValue
-    });
-
-    saveMsg.textContent=
-      'RANK SAVED LOCALLY.';
-  }finally{
-    savingRank=false;
-    saveScoreBtn.disabled=false;
-  }
-}
-
-function initFirebase(){
-  try{
-    if(!window.firebase){
-      throw new Error(
-        'Firebase SDK missing'
-      );
-    }
-
-    if(!firebase.apps.length){
-      firebase.initializeApp(
-        firebaseConfig
-      );
-    }
-
-    initializeAnalyticsFromConsent();
-
-    db=firebase.firestore();
-    auth=firebase.auth();
-
-    dbRef=db.collection(
-      'leaderboard_eddie-v1'
-    );
-
-    auth
-      .signInAnonymously()
-      .then(()=>{
-        firebaseReady=true;
-
-        track('firebase_ready',{
-          auth_type:'anonymous'
-        });
-
-        dbRef.onSnapshot(
-          snapshot=>{
-            cachedLB=[];
-
-            snapshot.forEach(
-              documentSnapshot=>{
-                cachedLB.push(
-                  documentSnapshot.data()
-                );
-              }
-            );
-
-            cachedLB.sort((a,b)=>{
-              return (
-                (b.score||b.boxes||0)-
-                (a.score||a.boxes||0)||
-                (a.time||9999999999999)-
-                (b.time||9999999999999)
-              );
-            });
-
-            renderLeaderboard(
-              cachedLB
-            );
-          },
-          ()=>{
-            renderLeaderboard(
-              localLeaderboard()
-            );
-          }
-        );
-      })
-      .catch(error=>{
-        console.warn(
-          'ANONYMOUS AUTH FAILED:',
-          error
-        );
-
-        track(
-          'firebase_auth_failed'
-        );
-
-        renderLeaderboard(
-          localLeaderboard()
-        );
-      });
-  }catch(error){
-    console.warn(
-      'FIREBASE INIT FAILED:',
-      error
-    );
-
-    renderLeaderboard(
-      localLeaderboard()
-    );
-  }
-}
-
-startBtn.addEventListener(
-  'click',
-  ()=>start(false)
-);
-
-resetBtn.addEventListener(
-  'click',
-  ()=>{
-    track('game_reset',{
-      boxes:boxes(),
-      run_active:runStartedAt>0
-    });
-
-    roundToken++;
-    runActive=false;
-    resultPanel.classList.add('hide');
-    grid.classList.remove('hide');
-
-    score=0;
-    lastResult=0;
-    locked=true;
-
-    order=[];
-    correctId=null;
-    runStartedAt=0;
-
-    grid.innerHTML='';
-
-    entryPanel.classList.remove(
-      'show'
-    );
-
-    salesPanel.classList.remove(
-      'show'
-    );
-
-    startBtn.textContent='Start';
-
-    startBtn.classList.remove(
-      'hide'
-    );
-
-    setMessage(
-      'Remember the marked Eddie box.'
-    );
-
-    hud();
-  }
-);
-
-saveScoreBtn.addEventListener(
-  'click',
-  saveScore
-);
-
-nameInput.addEventListener(
-  'keydown',
-  event=>{
-    if(event.key==='Enter'){
-      saveScore();
-    }
-  }
-);
-
-window.addEventListener(
-  'amazon-product-click-recorded',
-  event=>{
-    track('amazon_product_click',{
-      asin:event.detail.asin,
-      source:event.detail.source,
-      destination:event.detail.destination,
-      test_event:event.detail.test_event,
-      boxes:lastResult||boxes()
-    });
-  }
-);
-
-merchBtn.addEventListener(
-  'click',
-  ()=>{
-    track('merch_click',{
-      destination:'creator_spring',
-      link_host:getHost(
-        merchBtn.href
-      ),
-      link_path:getPath(
-        merchBtn.href
-      ),
-      boxes:lastResult||boxes()
-    });
-  }
-);
-
-window.addEventListener(
-  'scroll',
-  ()=>{
-    const documentHeight=
-      document.documentElement
-        .scrollHeight-
-      window.innerHeight;
-
-    if(documentHeight<=0){
-      return;
-    }
-
-    const percent=
-      Math.round(
-        (
-          window.scrollY/
-          documentHeight
-        )*100
-      );
-
-    [
-      25,
-      50,
-      75,
-      90,
-      100
-    ].forEach(mark=>{
-      if(
-        percent>=mark&&
-        !scrollMarks.has(mark)
-      ){
-        scrollMarks.add(mark);
-
-        track('scroll_depth',{
-          percent_scrolled:mark
-        });
-      }
-    });
-  },
-  {passive:true}
-);
-
-document.addEventListener(
-  'visibilitychange',
-  ()=>{
-    if(
-      document.visibilityState===
-      'hidden'
-    ){
-      visibleSeconds+=
-        Math.max(
-          0,
-          Math.round(
-            (
-              Date.now()-
-              lastVisibleAt
-            )/1000
-          )
-        );
-
-      track('page_hidden',{
-        visible_seconds:
-          visibleSeconds,
-        game_active:
-          runStartedAt>0
-      });
-    }else{
-      lastVisibleAt=Date.now();
-
-      track('page_visible',{
-        visible_seconds:
-          visibleSeconds
-      });
-    }
-  }
-);
-
-window.addEventListener(
-  'error',
-  event=>{
-    track('javascript_error',{
-      error_type:'window_error',
-      error_message:clean(
-        event.message,
-        100
-      ),
-      error_file:
-        getHost(event.filename)||
-        'local',
-      error_line:
-        Number(event.lineno)||0
-    });
-  }
-);
-
-window.addEventListener(
-  'unhandledrejection',
-  event=>{
-    track('javascript_error',{
-      error_type:
-        'unhandled_rejection',
-      error_message:clean(
-        event.reason?.message||
-        event.reason||
-        'unknown',
-        100
-      )
-    });
-  }
-);
-
-window.addEventListener(
-  'beforeunload',
-  ()=>{
-    visibleSeconds+=
-      Math.max(
-        0,
-        Math.round(
-          (
-            Date.now()-
-            lastVisibleAt
-          )/1000
-        )
-      );
-
-    track('session_summary',{
-      visible_seconds:
-        visibleSeconds,
-
-      total_page_seconds:
-        Math.max(
-          1,
-          Math.round(
-            (
-              Date.now()-
-              pageStartedAt
-            )/1000
-          )
-        ),
-
-      maximum_scroll_percent:
-        scrollMarks.size
-          ?Math.max(
-            ...scrollMarks
-          )
-          :0,
-
-      personal_best:best,
-      last_result:lastResult
-    });
-  }
-);
-
-hud();
-loadLogo(LOGO_FILES);
-renderLeaderboard(
-  localLeaderboard()
-);
-initFirebase();
-
-});
-</script>
+<script src="app.js"></script>
 <script src="amazon-outbound.js"></script>
 </body>
 </html>

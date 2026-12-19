@@ -1,41 +1,24 @@
-// UNAUFHALTSAM CONFIG — safe static config only
+// UNAUFHALTSAM CONFIG — safe static white-label config only (no secrets).
+// A licensee changes this file (brand, symbol, colour, texts). Game rules stay in focus-core.js.
 window.UNAUFHALTSAM_CONFIG = {
-  id: "leaderboard_eddie-v1",
-  clientVersion: "eddie-v2.3-safe-config",
+  id: "leaderboard_eddie-v1",          // existing production leaderboard collection, do not change
+  clientVersion: "unaufhaltsam-v4.0-duel",
 
-  pageTitle: "EDDIE | UNAUFHALTSAM FOCUS SYSTEM",
-  brandTitle: "EDDIE UNAUFHALTSAM",
-  brandSub: "REAL LIFE. NO STAGING.",
-  startDesc: "Fokus-Game aus Eddie’s World. Merken. Mischen. Treffen. Ein Fehler beendet den Lauf.",
-  startButton: "START",
-  boxOverlayText: "FOCUS",
-  mythText: "FOCUS GAME FROM EDDIE’S WORLD",
+  pageTitle: "UNAUFHALTSAM | PURPURZUNGE",
+  brandTitle: "UNAUFHALTSAM",
+  brandSub: "PURPURZUNGE",
+  brandColor: "#800080",
 
-  brandColor: "#7C3AED",
-  logoFileName: "eddie_head",
-  logoFallbacks: ["eddie_head.png", "unaufhaltsam_brand.png", "logo.png"],
+  // Symbol on every box and in the header. First file that loads wins.
+  symbolFiles: ["purpurzunge.png"],   // small file; if it fails, boxes show a text fallback
+  symbolAlt: "Purpurzunge",
+
+  duelsEnabled: true,
+  duelCollection: "duels_v1",
 
   minScoreToSave: 4,
-  easterEggScore: 29,
   maxLeaderboardEntries: 10,
 
-  quotes: [
-    "Eddie did not blink. You did.",
-    "Nice start. Keep your eyes on it.",
-    "Now the mental part begins. Do not rush.",
-    "Strong. Focus is visible.",
-    "Clean run. Keep going.",
-    "UNAUFHALTSAM. Respect."
-  ],
-
-  shareText: "I played Eddie UNAUFHALTSAM. Screenshot your run. Tag @eddie_unaufhaltsam.",
-  storyShoutoutText: "Screenshot your run. Tag @eddie_unaufhaltsam.",
-  savePrompt: "Lock your rank with your social @:",
-  tooWeakText: "Not rank-ready. Deliver first.",
-  savedText: "RANK LOCKED. Screenshot your run. Tag @eddie_unaufhaltsam.",
-  noImprovementText: "No improvement. Only your best run counts.",
-  networkErrorText: "Network error. Try again.",
-  socialRequiredText: "Social @ needs 2 to 30 characters.",
-  socialInvalidText: "Letters, numbers, dots and underscores only. @ optional.",
-  slotLockedText: "Social slot locked. This handle can only be improved."
+  // Optional per-language text overrides, e.g. texts: { de: { intro: "…" }, en: { intro: "…" } }
+  texts: {}
 };
