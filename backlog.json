@@ -1,0 +1,184 @@
+{
+  "product": "PURPURZUNGE – UNAUFHALTSAM",
+  "version": "unaufhaltsam-v4.0-duel",
+  "updated": "2026-12-19",
+  "definitionOfDone": [
+    "Alle Akzeptanzkriterien eines Punkts sind durch einen automatisierten Test oder einen dokumentierten Prüfschritt belegt.",
+    "npm test ist grün, ohne dass bestehende Verhaltensprüfungen entfernt oder abgeschwächt wurden.",
+    "Keine Änderung an produktiven Firestore-Daten, Ranglisten oder Regeln vor Freigabe.",
+    "Kein Power-up, Joker oder kaufbarer Vorteil.",
+    "Farbwelt nur Schwarz, Weiß, Purpur."
+  ],
+  "items": [
+    {
+      "id": "UA-01",
+      "title": "Purpurzunge ersetzt Eddies Kopf",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Jede Spielbox zeigt das Purpurzungen-Symbol (purpurzunge.png), nicht eddie_head.png.",
+        "Das Symbol ist eine zugeschnittene, optimierte Fassung des vorhandenen Assets eddie_tongue.png (Datei < 40 KB).",
+        "Boxgröße bis Level 30 >= 34 px (bis Level 60 >= 24 px) bei 320 px Breite; das Raster passt ohne horizontales Scrollen in 320, 390, 820 und 1440 px breite Viewports.",
+        "Fällt das Bild aus, zeigt die Box einen Text-Fallback statt einer leeren Box.",
+        "Keine Aussage im UI, dass die Purpurzunge Eddies echte Zunge sei."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: 'every box shows the Purpurzunge symbol…', 'if the symbol image cannot load…', 'THE WALL … 320 px' (Box >= 34 px)",
+        "tests/core.test.cjs: layout bis Level 60",
+        "purpurzunge.png 6,6 KB"
+      ]
+    },
+    {
+      "id": "UA-02",
+      "title": "Einzeltest-Mechanik, Schwierigkeit und Rangliste unverändert erhalten",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Schwierigkeitsparameter (Merkzeit, Anzahl Vertauschungen, Bewegungsdauer, Pause) liefern pro Level dieselben Werte wie v3.2.",
+        "Ranglisten-Sammlung leaderboard_eddie-v1, Dokumentschema und Bestwert-Schlüssel eddie_unaufhaltsam_best_boxes_v4 bleiben unverändert.",
+        "Alle 12 bestehenden Tests laufen weiterhin mit unveränderten Verhaltensprüfungen."
+      ],
+      "evidence": [
+        "tests/core.test.cjs: Kurve identisch zu v3.2 (Level 2–120), Zufallsreihenfolge wie v3.2",
+        "tests/results.test.cjs: 12 bestehende Tests, nur Text/Version/Sprache angepasst",
+        "tests/rules.test.cjs: Regression leaderboard_eddie-v1"
+      ]
+    },
+    {
+      "id": "UA-03",
+      "title": "Synchronisierter 1-gegen-1-Wettkampf mit identischen Testbedingungen",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Ein Duell nutzt einen gemeinsamen Seed: beide Spieler erhalten pro Level dieselbe Zielbox und dieselbe Vertauschungsfolge.",
+        "Der Start erfolgt für beide über denselben Serverstart (startAt) mit gemeinsamem 3-s-Countdown; Versatz = Netzwerklatenz, ohne Einfluss auf die Wertung.",
+        "Während des Laufs sieht jeder Spieler den aktuellen Level des Gegners.",
+        "Maximal zwei Teilnehmer; ein dritter Beitritt wird von den Firestore-Regeln abgelehnt.",
+        "Ein Spieler kann nur sein eigenes Spielerdokument schreiben; Level und Entscheidungen können nicht sinken; ein beendeter Lauf ist unveränderlich.",
+        "Bricht die Verbindung eines Spielers ab (60 s kein Lebenszeichen), wertet der Gegner vorläufig den bis dahin erreichten Stand; ein Abbruch per Abbrechen-Taste oder Neuladen zählt als Aufgabe."
+      ],
+      "evidence": [
+        "tests/core.test.cjs: identische Duell-Runden",
+        "tests/duel.e2e.test.cjs: gleiche Zielboxen in zwei Browsern, Gegner-Level im HUD, dritter Spieler abgewiesen, 60-s-Verbindungsabbruch",
+        "tests/rules.test.cjs: 80 Regeltests (Teilnehmer, Monotonie, Unveränderlichkeit)"
+      ]
+    },
+    {
+      "id": "UA-04",
+      "title": "Siegerermittlung nach Leistungsstufe, Gleichstand nach Entscheidungszeit",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Höherer erreichter Level gewinnt.",
+        "Bei gleichem Level gewinnt die kürzere kumulierte Entscheidungszeit.",
+        "Entscheidungszeit = Zeit von Freigabe der Auswahl bis zum Klick; Merkphase und Vertauschungsanimation zählen nicht.",
+        "Exakter Gleichstand in Level und Entscheidungszeit (ms) ergibt Unentschieden.",
+        "Die Siegerlogik ist als reine Funktion mit Unit-Tests abgesichert.",
+        "Ergänzung (Abnahme durch KeSch): Ein abgebrochener Lauf (Abbrechen, Neuladen, Verbindungsabbruch) verliert einen Gleichstand im Level."
+      ],
+      "evidence": [
+        "tests/core.test.cjs: Siegerregeln",
+        "tests/duel.e2e.test.cjs: Sieg nach Level, Sieg nach Entscheidungszeit, Abbruch",
+        "tests/app.test.cjs: Entscheidungszeit ±0,03 s ohne Merk-/Bewegungszeit"
+      ]
+    },
+    {
+      "id": "UA-05",
+      "title": "Persönliche Herausforderung per Einladungslink",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Ein Spieler erstellt ein Duell und erhält einen Link der Form ?duel=<id>.",
+        "Teilen nutzt die native Teilen-Funktion, sonst Zwischenablage, sonst markierbaren Text.",
+        "Wer den Link öffnet, sieht den Herausforderer und kann mit eigenem Namen annehmen.",
+        "Ein voller oder unbekannter Duell-Link zeigt eine verständliche Meldung und führt zum Einzeltest."
+      ],
+      "evidence": [
+        "tests/duel.e2e.test.cjs: Link öffnen, Name, Annahme, voller Link",
+        "tests/app.test.cjs: Teilen/Zwischenablage/markierbar, ungültiger Link"
+      ]
+    },
+    {
+      "id": "UA-06",
+      "title": "Leistungsauswertung aus gemessenen Werten",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Nach jedem Lauf: Level, Anzahl Entscheidungen, kumulierte, mittlere, Median-, schnellste und langsamste Entscheidungszeit, Streuung.",
+        "Verlauf der Entscheidungszeit pro Level als Balkenreihe.",
+        "Vergleich mit eigenen vorherigen Läufen (lokal gespeichert, max. 50).",
+        "Hinweis, dass es sich um Messwerte dieses Laufs handelt und keine Diagnose oder wissenschaftliche Aussage.",
+        "Keine Begriffe wie IQ, ADHS, Konzentrationsfähigkeit-Score oder Prozentränge ohne Datengrundlage."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: Messwerte, Balken, Verlauf, Hinweis, keine IQ/ADHS/Perzentile",
+        "tests/core.test.cjs: Statistik, Historie max. 50"
+      ]
+    },
+    {
+      "id": "UA-07",
+      "title": "Level 30 bleibt THE WALL",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Bei Erreichen von Level 30 erscheint die Markierung THE WALL.",
+        "Die Schwierigkeitskurve bleibt unverändert (Parameter identisch zu v3.2).",
+        "Der Test wird nach Level 30 nicht abgebrochen (keine künstliche Begrenzung der Testdauer)."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: THE WALL bei Level 30, weiter bis 31, Auswertungshinweis"
+      ]
+    },
+    {
+      "id": "UA-08",
+      "title": "White-Label-Konfiguration wirksam",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "index.html lädt config.js; Marke, Untertitel, Symbol, Akzentfarbe und Texte kommen aus der Konfiguration.",
+        "Ein Test mit geänderter Konfiguration zeigt geänderte Marke und Symbol ohne Codeänderung."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: andere config.js ändert Marke, Symbol, Farbe, Texte, Duell-Schalter"
+      ]
+    },
+    {
+      "id": "UA-09",
+      "title": "International einsetzbar (Deutsch und Englisch)",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Sprache automatisch aus Browser (de* -> Deutsch, sonst Englisch), umschaltbar per ?lang=de|en.",
+        "Markenname UNAUFHALTSAM bleibt in allen Sprachen erhalten."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: en-US -> Englisch, ?lang=de"
+      ]
+    },
+    {
+      "id": "UA-10",
+      "title": "Zuverlässig auf Desktop, Smartphone und Tablet",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Automatisierte Browser-Tests für 320x568, 390x844 (Touch), 820x1180 (Touch) und 1440x900.",
+        "Kein horizontales Scrollen, Spielfeld und Ergebnis sichtbar und bedienbar.",
+        "Screenshots als Nachweis in test-results/."
+      ],
+      "evidence": [
+        "tests/app.test.cjs: 320/390/820/1440, Touch per tap(), kein Element außerhalb des Viewports",
+        "test-results/*.png"
+      ]
+    },
+    {
+      "id": "UA-11",
+      "title": "Unabhängige Prüfung und Freigabevorlage",
+      "status": "ERLEDIGT",
+      "acceptance": [
+        "Ein separater Prüfer-Agent hat Code und Testergebnisse geprüft; Befunde sind behoben oder dokumentiert.",
+        "Firestore-Regeln sind im Emulator getestet.",
+        "RELEASE.md beschreibt Abnahme- und Veröffentlichungsschritte inklusive Regel-Deployment."
+      ],
+      "evidence": [
+        "Code-Review-Agent: 7 Befunde, behoben",
+        "Prüfer-Agent: 9 Befunde, behoben oder in RELEASE.md dokumentiert",
+        "RELEASE.md"
+      ]
+    }
+  ],
+  "openForAcceptance": [
+    "Produktabnahme durch KeSch",
+    "Regel-Deployment duels_v1 in mg-challenge (RELEASE.md Schritt 3.2)",
+    "Live-Prüfung mit zwei Geräten nach Deployment"
+  ]
+}

@@ -22,7 +22,7 @@ before(async()=>{
 });
 after(async()=>{if(browser)await browser.close();if(server)await new Promise(resolve=>server.close(resolve));});
 async function open(options={}){
-  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const context=await browser.newContext({viewport:{width:390,height:844},locale:'de-DE'});
   const page=await context.newPage();
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
   await page.addInitScript(options=>{
@@ -52,10 +52,10 @@ async function open(options={}){
 async function playRound(page,win=false){
   const correct=await page.locator('.box.focus').getAttribute('data-id');
   for(let i=0;i<40;i++){
-    if((await page.locator('#msg').textContent()).includes('Pick the Eddie box'))break;
+    if((await page.locator('#msg').textContent()).includes('Wähle die Box'))break;
     await page.clock.runFor(500);
   }
-  assert.match(await page.locator('#msg').textContent(),/Pick the Eddie box/);
+  assert.match(await page.locator('#msg').textContent(),/Wähle die Box/);
   const selector=win?`.box[data-id="${correct}"]`:`.box:not([data-id="${correct}"])`;
   await page.locator(selector).first().click();
   if(win)await page.clock.runFor(800);
@@ -86,7 +86,7 @@ test('three target events reach the existing consent-gated Analytics adapter onc
     assert.equal(event.params.level,2);
     assert.equal(event.params.current_source,'youtube');
     assert.equal(event.params.debug_mode,true);
-    assert.equal(event.params.app_version,'eddie-unaufhaltsam-v3.2-direct-results');
+    assert.equal(event.params.app_version,'unaufhaltsam-v4.0-duel');
     assert.equal('name' in event.params,false);
     assert.equal('socialHandle' in event.params,false);
   }
@@ -137,7 +137,7 @@ test('new record is local first, ranking remains optional and preserves Firestor
   const record=await page.evaluate(()=>window.writes[0]);
   assert.equal(record.name,'TESTER');assert.equal(record.score,4);
   assert.equal(record.docId,'PLAYER_test-player');assert.equal(record.rounds,2);
-  assert.equal(record.clientVersion,'eddie-unaufhaltsam-v3.2-direct-results');
+  assert.equal(record.clientVersion,'unaufhaltsam-v4.0-duel');
   assert.equal(record.timestamp,'server-time');
   assert.equal('level' in record,false);
   await context.close();

@@ -24,7 +24,10 @@
   <p>Beim Klick auf den Amazon-Produktlink speichern wir in Firestore ausschließlich Produkt-ASIN, Herkunft des Klicks (HQ oder Game), Zieladresse, Test-Kennzeichnung und Zeitstempel. Es werden dabei weder Name noch E-Mail-Adresse oder eine dauerhafte Sitzungs-ID gespeichert. Der Klick ist Funnel-Evidence und kein Kaufnachweis.</p>
 
   <h2>3. LocalStorage</h2>
-  <p>Das Spiel speichert deinen lokalen Bestwert im Browser-LocalStorage. Diese Information bleibt auf deinem Gerät, bis du Browserdaten löschst oder den Speicher manuell entfernst.</p>
+  <p>Das Spiel speichert deinen lokalen Bestwert, die Messwerte deiner letzten bis zu 50 Läufe (Level, Anzahl Entscheidungen, Entscheidungszeit, Zeitpunkt) für die Leistungsauswertung und den zuletzt verwendeten Duell-Namen im Browser-LocalStorage. Diese Informationen bleiben auf deinem Gerät, bis du Browserdaten löschst oder den Speicher manuell entfernst. Sie werden nicht übertragen.</p>
+
+  <h2>3a. 1-gegen-1-Duelle</h2>
+  <p>Wenn du eine Herausforderung erstellst oder annimmst, werden in Google Firebase / Firestore gespeichert: der von dir gewählte Anzeigename, deine Rolle (Herausforderer oder Gast), der erreichte Level, die Anzahl deiner Entscheidungen, deine kumulierte Entscheidungszeit, ob der Lauf beendet oder abgebrochen wurde, eine anonyme Firebase-Kennung sowie Zeitstempel. Diese Daten sind für alle Personen lesbar, die den Einladungslink kennen, damit beide Teilnehmer Fortschritt und Ergebnis sehen. Sie werden nicht in die öffentliche Rangliste übernommen. Die Daten bleiben gespeichert, bis du ihre Löschung über die unten genannte Kontaktadresse verlangst.</p>
 
   <h2>4. Externe Links</h2>
   <p>Links zu externen Plattformen führen auf Websites außerhalb dieses Angebots. Dort gelten die jeweiligen Datenschutzbestimmungen der Anbieter.</p>
