@@ -66,7 +66,16 @@ async function waitForPick(page,step=500){
   }
   throw new Error('pick phase not reached');
 }
+async function waitForFocus(page){
+  // Advance the fake clock in small steps until the round shows its target (slow CI runners need more than 800 ms).
+  for(let i=0;i<200;i++){
+    if(await page.locator('.box.focus').count())return;
+    await page.clock.runFor(50);
+  }
+  throw new Error('target box not shown');
+}
 async function playRound(page,win,thinkMs=0,step=500){
+  await waitForFocus(page);
   const correct=await page.locator('.box.focus').getAttribute('data-id');
   await waitForPick(page,step);
   if(thinkMs)await page.clock.runFor(thinkMs);
