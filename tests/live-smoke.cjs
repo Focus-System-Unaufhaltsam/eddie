@@ -49,7 +49,8 @@ test('live: access protection, leaderboard and a full duel',async()=>{
   // Leaderboard: public read works, foreign or invalid writes are rejected.
   const lb=await run(A,`const s=await firebase.firestore().collection('leaderboard_eddie-v1').orderBy('score','desc').limit(5).get();return s.size;`);
   assert.ok(process.env.SMOKE_LOCAL_SDK==='1'||lb>=1,'leaderboard readable and not empty');
-  assert.equal(await run(A,`return __try(()=>firebase.firestore().collection('leaderboard_eddie-v1').doc('PLAYER_someone_else').set({name:'X'}));`),'permission-denied');
+  // Otherwise valid entry into someone else's PLAYER_ doc, so only the ownership check can reject it.
+  assert.equal(await run(A,`const id='PLAYER_SMOKETEST_NOT_MINE';return __try(()=>firebase.firestore().collection('leaderboard_eddie-v1').doc(id).set({name:'SMOKETEST',platform:'AUTO',socialHandle:'smoke.test',socialDisplay:'@smoke.test',docId:id,socialKey:id,score:4,time:42.5,rounds:2,sessionId:'smoketest-0123456789abcdef',clientVersion:'live-smoke',userAgent:'live-smoke',timestamp:firebase.firestore.FieldValue.serverTimestamp()}));`),'permission-denied');
   assert.equal(await run(A,`return __try(()=>firebase.firestore().collection('smoke_not_allowed').doc('x').set({a:1}));`),'permission-denied');
   assert.equal(await run(A,`return __try(()=>firebase.firestore().collection('duels_v1').limit(1).get());`),'permission-denied');
 
