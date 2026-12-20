@@ -7,7 +7,7 @@ const stack=[];const out=new Set();
 const re=/match\s+(\/[^\s{]*(?:\{[^}]*\}[^\s{]*)*)\s*\{|\{|\}/g;
 for(let m;(m=re.exec(src));){
   if(m[1]!==undefined){
-    const p=m[1].replace(/\{[^}]*\}/g,'{}');
+    const p=m[1].replace(/\{[^}=]*=\*\*\}/g,'{**}').replace(/\{(?!\*\*\})[^}]*\}/g,'{}');   // keep recursive wildcards distinct
     const full=stack.filter(Boolean).join('')+p;
     out.add(full);stack.push(p);
   }else if(m[0]==='{')stack.push(null);
