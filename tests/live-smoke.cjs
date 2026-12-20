@@ -62,7 +62,8 @@ test('live: access protection, leaderboard and a full duel',async()=>{
   assert.equal(await run(B,`return __api.startDuel(arg);`,id),false,'second start rejected');
   assert.equal(await run(A,`return __try(()=>__api.progress(arg,{level:3,decisions:1,decisionMs:812}));`,id),'ok');
   assert.equal(await run(A,`return __try(()=>__api.progress(arg,{level:6,decisions:4,decisionMs:900}));`,id),'permission-denied');
-  assert.equal(await run(C,`return __try(()=>firebase.firestore().collection('duels_v1').doc(arg).collection('players').doc(arg2).update({level:4}));`.replace('arg2',JSON.stringify(uidA)),id),'permission-denied');
+  // Otherwise valid progress for A (level 3 -> 4), so only ownership can reject it.
+  assert.equal(await run(C,`return __try(()=>firebase.firestore().collection('duels_v1').doc(arg.id).collection('players').doc(arg.uid).update({level:4,decisions:2,decisionMs:900,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}));`,{id,uid:uidA}),'permission-denied');
   assert.equal(await run(A,`return __try(()=>__api.finish(arg,{level:3,decisions:2,decisionMs:1500,forfeit:false}));`,id),'ok');
   assert.equal(await run(B,`return __try(()=>__api.finish(arg,{level:2,decisions:1,decisionMs:700,forfeit:false}));`,id),'ok');
   const duel=await run(A,`const d=await firebase.firestore().collection('duels_v1').doc(arg).get();return d.data().status;`,id);

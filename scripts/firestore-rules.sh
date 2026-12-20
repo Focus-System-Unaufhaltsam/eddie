@@ -21,8 +21,8 @@ case "${1:-}" in
     ;;
   guard)
     live="${2:?live file}"
-    paths() { grep -oE 'match /[^ {]+(\{[^}]+\})?' "$1" | sed -E 's/\{[^}]+\}/{}/g' | sort -u; }
-    missing="$(comm -23 <(paths "${live}") <(paths firestore.rules) || true)"
+    paths() { node "$(dirname "$0")/rule-paths.cjs" "$1" | LC_ALL=C sort -u; }
+    missing="$(LC_ALL=C comm -23 <(paths "${live}") <(paths firestore.rules) || true)"
     if [ -n "${missing}" ]; then
       echo "::error title=Guard::Live-Regeln enthalten Pfade, die firestore.rules nicht mehr hat: $(echo "${missing}" | tr '\n' ' ')"
       exit 1
