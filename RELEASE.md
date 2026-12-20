@@ -62,3 +62,15 @@ Die Emulator-Tests nutzen das Firebase-SDK 12 (Compat) aus `node_modules`, die S
 - **Start-Synchronität.** Beide Geräte starten beim Eintreffen des gemeinsamen Serverstarts. Der Versatz entspricht der Netzwerklatenz, typisch unter 1 s. Auf das Ergebnis hat das keinen Einfluss, weil weder Gesamtzeit noch Startzeitpunkt gewertet werden.
 - **Verbindungsabbruch.** Kommt 60 s lang kein Lebenszeichen, wertet der Gegner vorläufig den erreichten Stand. Meldet sich der Spieler zurück, gilt sein tatsächliches Ergebnis. Lädt ein Spieler die Seite während des Duells neu, gilt der Lauf als abgebrochen.
 - **Kosten (ANNAHME).** Pro Duell fallen etwa 2 × (Level + Herzschläge alle 15 s) Schreibvorgänge an, also wenige Dutzend. Das Gratiskontingent von Firestore liegt bei 20.000 Schreib- und 50.000 Lesevorgängen pro Tag. Den Tarif von `mg-challenge` konnten wir nicht einsehen.
+
+## Firestore-Regeln veröffentlichen (ab 20.12.2026)
+
+Workflow `.github/workflows/firestore-rules.yml`, Zugang über Workload Identity Federation (kein gespeicherter Schlüssel, Dienstkonto nur mit „Firebase Rules Admin“). Einmalige Einrichtung: `scripts/setup-github-deploy.sh` in der Google Cloud Shell von `mg-challenge`.
+
+| Auslöser | Was passiert |
+| --- | --- |
+| Push/PR mit Änderung an Regeln oder Tests | nur Emulator-Tests |
+| Tag `rules-check-*` | zusätzlich Live-Regeln sichern (Branch `firestore-backups`) und abgleichen, nichts veröffentlichen |
+| Tag `rules-deploy-*` oder manueller Start auf `main` | sichern, abgleichen, **nur** `firestore.rules` veröffentlichen, danach `tests/live-smoke.cjs` gegen die Live-Seite |
+
+Der Abgleich bricht ab, wenn die Live-Regeln einen Pfad schützen, den `firestore.rules` nicht mehr enthält. Der Live-Test legt ein Testduell (Spieler `SMOKETEST_*`) in `duels_v1` an. Die Rangliste wird nur gelesen.

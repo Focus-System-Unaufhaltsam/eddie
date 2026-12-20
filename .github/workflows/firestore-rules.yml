@@ -1,0 +1,104 @@
+# Firestore-Regeln für mg-challenge: testen, sichern, veröffentlichen, live prüfen.
+# - Jede Änderung an Regeln/Tests (Push, PR): nur Emulator-Tests, kein Zugriff auf Produktion.
+# - Tag rules-check-*: zusätzlich Live-Regeln sichern und abgleichen (nur lesend).
+# - Tag rules-deploy-* oder manueller Start auf main: sichern, abgleichen, NUR firestore.rules
+#   veröffentlichen, danach Live-Funktionstest.
+# Zugang: Workload Identity Federation (kein gespeicherter Schlüssel), Dienstkonto nur mit
+# "Firebase Rules Admin". Einrichtung: scripts/setup-github-deploy.sh.
+name: Firestore-Regeln
+
+on:
+  push:
+    branches: ['**']
+    tags: ['rules-check-*', 'rules-deploy-*']
+    paths: ['firestore.rules', 'firebase.json', 'tests/**', 'scripts/firestore-rules.sh', '.github/workflows/firestore-rules.yml']
+  pull_request:
+    paths: ['firestore.rules', 'firebase.json', 'tests/**', 'scripts/firestore-rules.sh', '.github/workflows/firestore-rules.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: firestore-rules-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WIF_PROVIDER: projects/472289048663/locations/global/workloadIdentityPools/github/providers/eddie
+  WIF_SA: gh-firestore-rules@mg-challenge.iam.gserviceaccount.com
+
+jobs:
+  emulator:
+    name: Emulator-Tests (Regeln + Duell)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run test:emulator
+
+  live:
+    name: Live sichern / veröffentlichen / prüfen
+    needs: emulator
+    if: startsWith(github.ref, 'refs/tags/rules-') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: firestore-rules-live-mg-challenge   # one live run at a time, whatever the ref
+      cancel-in-progress: false
+    permissions:
+      contents: write   # nur für den Branch firestore-backups
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Live-Regeln sichern
+        run: |
+          mkdir -p backup
+          bash scripts/firestore-rules.sh backup backup/live.rules
+          cp backup/live.rules "backup/firestore.rules.live-$(date -u +%Y%m%dT%H%M%SZ)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firestore-rules-backup
+          path: backup/
+          retention-days: 90
+      - name: Sicherung in Branch firestore-backups ablegen
+        run: |
+          f=$(ls backup/firestore.rules.live-*Z)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin firestore-backups && git worktree add bk FETCH_HEAD || { git worktree add --detach bk && git -C bk checkout --orphan firestore-backups && git -C bk rm -rfq .; }
+          cp "$f" backup/live.rules.ruleset bk/ 2>/dev/null || cp "$f" bk/
+          mv bk/live.rules.ruleset "bk/$(basename "$f").ruleset" 2>/dev/null || true
+          git -C bk add -A && git -C bk commit -qm "Sicherung Live-Regeln mg-challenge (${GITHUB_REF_NAME})" && git -C bk push -q origin HEAD:firestore-backups
+          echo "::notice title=Sicherung::$(basename "$f") im Branch firestore-backups"
+      - name: Abgleich (kein live geschützter Pfad darf wegfallen)
+        run: bash scripts/firestore-rules.sh guard backup/live.rules
+      - name: Nur firestore.rules veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/rules-deploy-') || github.event_name == 'workflow_dispatch'
+        run: bash scripts/firestore-rules.sh deploy
+      - uses: actions/setup-node@v4
+        if: startsWith(github.ref, 'refs/tags/rules-deploy-') || github.event_name == 'workflow_dispatch'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Live-Funktionstest
+        if: startsWith(github.ref, 'refs/tags/rules-deploy-') || github.event_name == 'workflow_dispatch'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sleep 30   # neue Regeln brauchen bis zu ~1 Minute
+          LIVE_SMOKE=1 node --test tests/live-smoke.cjs
